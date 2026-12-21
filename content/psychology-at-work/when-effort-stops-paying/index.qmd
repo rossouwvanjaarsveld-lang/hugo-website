@@ -1,0 +1,575 @@
+---
+title: "When Effort Stops Paying"
+subtitle: "Learned helplessness at work: how to recognise it, and the mental model that beats it"
+date: 2026-10-20
+draft: false
+summary: "Learned helplessness at work: how to recognise it, and the mental model that beats it"  # the card adds "..."
+description: "Learned helplessness at work: how to recognise it, and the mental model that beats it."
+categories: [Learned helplessness, Promotions, Incentives]
+image: /psychology-at-work/when-effort-stops-paying/thumbnail.png
+execute:
+  freeze: auto
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+library(ggplot2)
+
+# Colours: the brief's colour-blind-safe categorical order (validated for
+# adjacent pairs), on the site's dark figure background, with light inks for
+# text and rules.
+pal     <- c(blue = "#257de0", orange = "#f47230", aqua = "#00b894")
+bg      <- "#1b1b1d"
+ink     <- "#e6e6ea"
+ink2    <- "#a3a3a8"
+accent  <- "#a8d4f5"
+gridcol <- "#37373c"
+neutral <- "#9a9993"
+
+theme_brief <- function(base_size = 10) {  # 8.5 in the PDF briefs; 10 reads better on screen
+  theme_minimal(base_size = base_size) +
+    theme(
+      plot.background      = element_rect(fill = bg, colour = NA),
+      text                 = element_text(colour = ink),
+      panel.grid.minor     = element_blank(),
+      panel.grid.major     = element_line(colour = gridcol, linewidth = 0.3),
+      axis.text            = element_text(colour = ink2),
+      axis.title           = element_text(colour = ink2),
+      legend.position      = "top",
+      legend.justification = "left",
+      legend.text          = element_text(colour = ink, size = base_size - 0.3),
+      legend.margin        = margin(0, 0, 0, 0),
+      plot.margin          = margin(2, 8, 2, 2)
+    )
+}
+theme_set(theme_brief())
+
+pct <- function(x) sprintf("%.0f%%", 100 * x)
+```
+
+```{r}
+#| label: sim-promotion
+#| include: false
+
+# Figure 1 and the promotion numbers in the text. Illustrative parameters:
+# current-role skill and managerial skill correlate at 0.2; measured
+# performance is current-role skill plus noise (imperfect data and luck);
+# the firm promotes its top 10% on measured performance.
+n_staff    <- 1000
+rho_skill  <- 0.2
+noise_sd   <- 0.65
+top_share  <- 0.10
+rho_assess <- 0.6     # a rough assessment of managerial skill
+n_firms    <- 2000
+seed       <- 20261020
+
+one_firm <- function() {
+  skill    <- rnorm(n_staff)
+  manager  <- rho_skill * skill + sqrt(1 - rho_skill^2) * rnorm(n_staff)
+  measured <- skill + noise_sd * rnorm(n_staff)
+  assessed <- rho_assess * manager + sqrt(1 - rho_assess^2) * rnorm(n_staff)
+  k <- round(top_share * n_staff)
+  promoted <- rank(-measured) <= k
+  best     <- rank(-manager) <= k
+  by_assessment <- rank(-assessed) <= k
+  list(staff = data.frame(measured, manager, promoted, best),
+       stats = c(avg          = mean(manager[promoted]),
+                 share        = mean(promoted[best]),
+                 avg_assess   = mean(manager[by_assessment]),
+                 share_assess = mean(by_assessment[best])))
+}
+firm_stats <- t(sapply(seq_len(n_firms), function(i) {
+  set.seed(seed + i)
+  one_firm()$stats
+}))
+promo <- colMeans(firm_stats)
+
+# The firm drawn in Figure 1 is the most typical one: the closest to the
+# all-firm averages on both the promoted group's skill and the share of the
+# best managers promoted.
+z <- sweep(firm_stats[, c("avg", "share")], 2, promo[c("avg", "share")]) /
+  rep(apply(firm_stats[, c("avg", "share")], 2, sd), each = n_firms)
+set.seed(seed + which.min(rowSums(z^2)))
+staff <- one_firm()$staff
+
+avg_promoted <- mean(staff$manager[staff$promoted])  # the plotted firm
+
+# The text quotes the numbers published in the PDF brief ("about 0.3 SD",
+# 16%, "about 1.1 SD", 39%). Stop the render if the simulation stops
+# supporting them.
+near <- function(x, target, tol) abs(x - target) <= tol
+stopifnot(near(promo[["avg"]], 0.30, 0.05),
+          near(promo[["share"]], 0.16, 0.01),
+          near(promo[["avg_assess"]], 1.10, 0.06),
+          near(promo[["share_assess"]], 0.39, 0.01),
+          sprintf("%+.1f", avg_promoted) == "+0.3")
+```
+
+```{r}
+#| label: sim-hotstove
+#| include: false
+
+# Figure 2 and the learning numbers in the text: a simple Bayesian learning
+# model. Each person holds a Beta belief about how often an attempt succeeds
+# and tries with a probability that rises with the expected success rate
+# (logistic, slope 20, break-even 30%). Only attempts produce evidence, so a
+# belief that stops people trying is never corrected: the hot stove.
+# Veterans first made 30 attempts in an old system where 1 in 10 succeeded;
+# after the improvement attempts succeed 60% of the time. Free parameters
+# were calibrated so the model reproduces the numbers in the PDF brief.
+n_people   <- 4000
+n_opps     <- 40
+p_now      <- 0.6
+n_old      <- 30
+p_old      <- 0.1
+prior      <- c(2, 2)   # Beta prior before any experience
+slope      <- 20
+break_even <- 0.30      # expected success rate at which trying is a coin flip
+break_even_cheap <- 0.10  # cheaper attempts: worth it at lower odds
+old_weight <- 0.255     # weight on the old record when blamed on the old system
+
+learn <- function(a, b, break_even) {
+  trying <- numeric(n_opps)
+  for (t in seq_len(n_opps)) {
+    tries <- runif(n_people) < plogis(slope * (a / (a + b) - break_even))
+    trying[t] <- mean(tries)
+    wins <- tries & runif(n_people) < p_now
+    a <- a + wins
+    b <- b + (tries & !wins)
+  }
+  trying
+}
+
+set.seed(20261020)
+old_wins   <- rbinom(n_people, n_old, p_old)
+old_losses <- n_old - old_wins
+groups <- c("Newcomer (never burned)", "Veteran",
+            "Veteran: blames the old system specifically",
+            "Veteran: runs cheaper experiments")
+curves <- list(
+  learn(rep(prior[1], n_people), rep(prior[2], n_people), break_even),
+  learn(prior[1] + old_wins, prior[2] + old_losses, break_even),
+  learn(prior[1] + old_weight * old_wins, prior[2] + old_weight * old_losses, break_even),
+  learn(prior[1] + old_wins, prior[2] + old_losses, break_even_cheap))
+trying <- data.frame(opportunity = rep(seq_len(n_opps), length(groups)),
+                     group = factor(rep(groups, each = n_opps), levels = groups),
+                     share = unlist(curves))
+
+last10 <- seq(n_opps - 9, n_opps)
+veteran_last10 <- mean(curves[[2]][last10])
+blame_last10   <- mean(curves[[3]][last10])
+cheaper_end    <- curves[[4]][n_opps]
+
+# The text quotes the published 16%, 99% and 81%; stop if the model drifts.
+stopifnot(near(veteran_last10, 0.16, 0.01),
+          near(cheaper_end, 0.99, 0.01),
+          near(blame_last10, 0.81, 0.01))
+```
+
+{{{< inbrief >}}}
+
+- **Helplessness is learned from a lack of control, not from hardship.** Organisations teach it whenever effort stops moving outcomes: data that won't reconcile, systems that overwrite your fixes, promotions that track the wrong signal.
+- **Seeing that the system is broken is often accurate.** The damage starts when that judgement turns global ("nothing here works"), permanent ("it will never change") or personal ("maybe it's me").
+- **Promotion really is noisy.** Firms tend to promote their best individual performers, who often make weaker managers. One rejection says less about you than it feels like it does.
+- **Helplessness persists because people stop testing.** When the system improves, veterans don't notice. Newcomers do.
+- **The mental model:** be a realist about the system, a scientist about your levers and an economist about your response.
+
+{{{< /inbrief >}}}
+
+## The pattern
+
+Most people who have worked in a large organisation know the sequence. You fix a data problem and the overnight batch quietly undoes it. You build a better model and it spends a quarter in an approval queue. You watch someone get promoted whose main qualification seems to be confidence in meetings. Each time you try a little less, until one day you notice you have stopped proposing anything at all.
+
+Psychology has a name for this. In the experiments that founded the field, dogs received identical electric shocks; some could switch them off and some could not. Later, six of the eight dogs without control failed to escape shocks they could easily have avoided, while the dogs with control learned normally [@seligman1967]. Hardship did not produce the passivity; the absence of control did. Fifty years of neuroscience later, @maier2016 concluded that passivity is the brain's default response to prolonged stress and that what is learned is *control*: a prefrontal circuit detects when actions matter and damps the stress response, and that experience protects against later setbacks. @martinko1982 brought the idea into management: organisations can unintentionally train employees to fail, producing passive behaviour that looks like low ability or low motivation, and that can persist after conditions improve.
+
+## Seeing it: how organisations teach helplessness
+
+**Effort the system cannot see.** @kerr1975 documented how organisations reward A while hoping for B. @holmstrom1991 showed why it happens: when some tasks are measurable and others are not, strong incentives on the measurable ones pull effort away from the rest. Reconciling data, documenting models and untangling legacy processes are exactly the unmeasured tasks that go unrewarded. The people who try to fix the system therefore get a steady diet of outcomes that do not depend on their effort, which is precisely the regime that produces helplessness.
+
+**Promotions that track the wrong signal.** Using data on sales workers at 214 firms, @benson2019 found that firms weight current sales heavily in promotion decisions, at the expense of traits that better predict managerial success, and that the best salespeople go on to make worse managers. Two further mechanisms compound this. People are promoted after a run of strong measured performance, part of which was luck, so performance falls after promotion: the Peter Principle as regression to the mean [@lazear2004]. And confidence is easily mistaken for competence. In group problem-solving studies, dominant members were seen as more competent and chosen as leaders, largely because they offered more answers, not more correct ones [@anderson2009]. An agent-based model even won the 2010 Ig Nobel Prize in management for showing that, when skill in the new role is unrelated to skill in the old one, promoting at random beats promoting the best [@pluchino2010]. @fig-promotion shows how noisy measurement and a weak link between current and managerial skill combine.
+
+```{r}
+#| label: fig-promotion
+#| fig-cap: "Why stars make average managers. One simulated firm of 1,000 employees: measured performance in the current role (skill plus noise from imperfect data and luck) against managerial skill, assuming the two skills correlate at 0.2. The firm promotes the top 10% on measured performance. Illustrative parameters, not estimates."
+#| fig-width: 6.7
+#| fig-height: 3.4
+
+cutoff <- min(staff$measured[staff$promoted])
+lab_promoted <- "Promoted: top 10% on measured performance"
+lab_best     <- "Best 10% of potential managers"
+x_right <- 4.6
+
+ggplot(staff, aes(measured, manager)) +
+  geom_point(data = subset(staff, !promoted), colour = ink2, alpha = 0.5,
+             size = 0.75, stroke = 0) +
+  geom_vline(xintercept = cutoff, colour = ink2, linewidth = 0.4) +
+  annotate("segment", x = cutoff, xend = x_right, y = avg_promoted,
+           yend = avg_promoted, colour = pal[["blue"]], linewidth = 0.9) +
+  geom_point(data = subset(staff, promoted), aes(colour = lab_promoted),
+             size = 1.2) +
+  geom_point(data = subset(staff, best), aes(colour = lab_best), shape = 21,
+             fill = NA, size = 1.9, stroke = 0.7) +
+  annotate("label", x = x_right - 0.05, y = avg_promoted + 0.12,
+           label = sprintf("promoted group's average\nmanagerial skill: %+.1f SD", avg_promoted),
+           hjust = 1, vjust = 0, size = 2.6, colour = ink, fill = scales::alpha(bg, 0.8),
+           lineheight = 0.95, label.padding = unit(1.5, "pt"),
+           label.size = 0, linewidth = 0) +  # no border: label.size before ggplot2 4.0, linewidth from 4.0
+  annotate("text", x = cutoff - 0.08, y = -2.85, label = "promotion cut-off",
+           hjust = 1, size = 2.6, colour = ink2) +
+  scale_colour_manual(values = setNames(c(pal[["blue"]], pal[["orange"]]),
+                                        c(lab_promoted, lab_best)),
+                      breaks = c(lab_promoted, lab_best), name = NULL) +
+  guides(colour = guide_legend(override.aes = list(shape = c(16, 21), size = c(2, 2.4),
+                                                   stroke = c(0.5, 0.9)))) +
+  scale_x_continuous(breaks = -3:4, limits = c(-3.7, x_right),
+                     expand = expansion(add = c(0, 0.05))) +
+  scale_y_continuous(breaks = -3:3, limits = c(-3.3, 3.5)) +
+  labs(x = "Measured performance in current role (SD)", y = "Managerial skill (SD)")
+```
+
+Averaged over many simulated firms, the people promoted are the stars of their current role, yet their managerial skill is only about 0.3 standard deviations above average, and only about one in six (16%) of the best potential managers is promoted. Promoting instead on even a rough assessment of managerial skill, correlated 0.6 with the real thing, would lift the promoted group's average to about 1.1 SD and the share of the best managers promoted to 39%. Two lessons follow for anyone on the receiving end. Being passed over is weak evidence about your ability: under noisy selection, the statistically correct reading of a single rejection is specific and temporary. And the costs are real: across studies, perceived organisational politics correlate with lower job satisfaction ($\rho = -.57$) and commitment ($-.54$), higher strain (.48) and stronger intentions to quit (.43) [@chang2009].
+
+**Voice that changes nothing.** In interviews with 40 professionals, 85% reported staying silent at least once about an issue they considered important, and a quarter cited futility: speaking up would make no difference [@milliken2003]. Silence is helplessness in behavioural form. People stop sampling the system.
+
+**The three tells.** The attributional theory of helplessness [@abramson1978] gives a precise diagnostic. Concluding that a process is broken is often correct, and blaming the process rather than yourself protects self-esteem. The damage comes from three over-extensions, each audible in how you talk:
+
+- *Global*: "nothing here works", instead of "this approval chain doesn't work".
+- *Stable*: "it will never change", instead of "it hasn't changed yet".
+- *Internal*: "maybe I'm not good enough", about an outcome the system produced.
+
+When these appear, the system has started writing your self-assessment.
+
+## Why it persists: the hot stove
+
+Helplessness seals itself in. An option abandoned after bad experiences is never tried again, so the negative estimate is never corrected: the hot stove effect of adaptive learning [@denrell2001]. Organisations change constantly, with new managers, new platforms and new priorities, but people who have stopped testing do not notice. @fig-hotstove shows this in a simple learning model.
+
+```{r}
+#| label: fig-hotstove
+#| fig-cap: "The system improved. Who noticed? Share of 4,000 simulated employees attempting something (a proposal, an escalation, a fix) at each opportunity after the system improves so that attempts succeed 60% of the time. Veterans previously made 30 attempts in an old system where 1 in 10 succeeded. Simple Bayesian learning model; illustrative parameters."
+#| fig-width: 6.7
+#| fig-height: 3.1
+
+line_cols <- setNames(c(pal[["aqua"]], neutral, pal[["orange"]], pal[["blue"]]), groups)
+marker_at <- setNames(c(3, 1, 4, 2), groups)  # stagger the markers so none overlap
+markers <- subset(trying, (opportunity - marker_at[as.character(group)]) %% 5 == 0)
+
+ggplot(trying, aes(opportunity, share, colour = group, shape = group)) +
+  geom_line(linewidth = 0.8) +
+  geom_point(data = markers, size = 1.9) +
+  scale_colour_manual(values = line_cols, name = NULL) +
+  scale_shape_manual(values = setNames(c(15, 16, 17, 18), groups), name = NULL) +
+  scale_x_continuous(breaks = seq(5, n_opps, 5), expand = expansion(add = 0.5)) +
+  scale_y_continuous(labels = pct, breaks = seq(0, 1, 0.25), limits = c(0, 1)) +
+  guides(colour = guide_legend(nrow = 2), shape = guide_legend(nrow = 2)) +
+  labs(x = "Opportunities since the system improved", y = "Share trying")
+```
+
+After 30 attempts in which only one in ten succeeded, veterans carry a pessimistic belief that the improved system never gets the chance to correct: over the last ten opportunities only 16% are trying, although trying now works 60% of the time. Newcomers, never burned, try straight away. That is one reason new joiners sometimes succeed where veterans "know" it can't be done. Two levers restore learning. Making each attempt cheaper (a smaller ask, a prototype, a pilot) keeps people testing even with pessimistic beliefs (99% trying by the end). Blaming the old failures on the old system, rather than on "this place", stops the past from contaminating the present (81%).
+
+## The mental model: realist, scientist, economist
+
+**Be a realist about the system.** Name the constraint precisely (which system, which decision, which person) and book its failures to it, not to your ability. The goal is accuracy, not optimism. Pretending the game is fair invites you to read structural setbacks as verdicts on yourself.
+
+**Be a scientist about your levers.** Keep a running estimate of what still responds to your effort: your craft, specific people, specific forums, small automations. Run cheap experiments and keep the receipts. Confidence is an output, not an input: mastery experiences are the most dependable source of self-efficacy [@bandura1977]. So engineer small wins, each "a concrete, complete, implemented outcome of moderate importance" [@weick1984], that make progress visible. Where you can, reshape the job itself: its tasks, its relationships and how you frame it [@wrzesniewski2001].
+
+**Be an economist about your response.** @hirschman1970 framed the responses to a declining organisation as exit and voice, with loyalty shaping the choice; organisational research added a fourth, *neglect*, meaning passive withdrawal [@farrell1983; @rusbult1988]. Learned helplessness is a slow drift into neglect, the one option that costs both you and the organisation. Choose deliberately instead (@fig-map). If you decide to wait, wait on purpose, with a date on which to review the decision.
+
+```{r}
+#| label: fig-map
+#| fig-cap: "A contingency map for allocating effort (a heuristic built on the research above). Place each frustration by how much your effort moves it and how much it matters to you, and re-test the boundaries: systems change. Neglect means drifting through all four without choosing."
+#| fig-width: 6.7
+#| fig-height: 3
+
+gap <- 0.012
+tiles <- data.frame(
+  xmin = c(0, 1, 0, 1), xmax = c(1, 2, 1, 2),
+  ymin = c(1, 1, 0, 0), ymax = c(2, 2, 1, 1),
+  fill = c(pal[["orange"]], pal[["blue"]], neutral, neutral),
+  alpha = c(0.24, 0.26, 0.16, 0.16),
+  title = c("Voice or exit", "Invest", "Let go", "Batch or automate"),
+  body = c("Matters, but you can't move it alone.\nChange the system with evidence, allies\nand a specific ask, or change systems.",
+           "Effort pays and it matters.\nBuild skill and a track record;\nthis is where confidence is made.",
+           "Neither moves nor matters much.\nAccept it and spend no worry here.",
+           "Effort pays but stakes are low.\nTake the cheap wins quickly;\ndon't let them eat the week."))
+
+ggplot(tiles) +
+  geom_rect(aes(xmin = xmin + gap, xmax = xmax - gap, ymin = ymin + gap, ymax = ymax - gap),
+            fill = tiles$fill, alpha = tiles$alpha) +
+  geom_text(aes(x = xmin + 0.05, y = ymax - 0.13, label = title), hjust = 0, vjust = 1,
+            fontface = "bold", size = 3.4, colour = ink) +
+  geom_text(aes(x = xmin + 0.05, y = ymax - 0.36, label = body), hjust = 0, vjust = 1,
+            size = 2.85, colour = ink2, lineheight = 0.95) +
+  annotate("text", x = 0.05, y = 1.1, label = "cheap experiments move items right",
+           hjust = 0, size = 2.6, colour = accent) +
+  annotate("segment", x = 0.66, xend = 1.08, y = 1.1, yend = 1.1, colour = accent,
+           linewidth = 0.5, arrow = arrow(length = unit(4, "pt"), type = "closed")) +
+  scale_x_continuous(breaks = c(0.5, 1.5), labels = c("Low", "High"),
+                     expand = expansion(0)) +
+  scale_y_continuous(breaks = c(0.5, 1.5), labels = c("Low", "High"),
+                     expand = expansion(0)) +
+  labs(x = "How much does my effort move the outcome?", y = "How much does it matter to me?") +
+  theme(panel.grid.major = element_blank(), axis.text = element_text(colour = ink2))
+```
+
+## What leaders can do
+
+The fastest way to reverse helplessness is to make effort pay, visibly. Close the loop on every suggestion, even when the answer is no: in a study of 3,149 restaurant employees and their 223 managers, managers' openness predicted whether employees spoke up, through employees' sense that it was safe, and leader behaviour mattered most for the best performers [@detert2007]. Fix one broken system and say so loudly. Reward strong individual performers with pay rather than promotion when the next role needs different skills, and select managers on the traits that predict managing well [@benson2019]. And give people real control over something. In the Whitehall II study of more than 10,000 British civil servants, low job control predicted coronary heart disease (odds ratio 1.93 for those low in control at both assessments), while job demands did not [@bosma1997].
+
+**The game may be tilted. The useful question is not whether it is fair, but where your effort still moves the outcome, and whether you are still checking.**
+
+```{=html}
+<p style="font-size: 0.85em; opacity: 0.75;">Figures 1 and 2 are stylised simulations written in R; their parameters are illustrative, not estimates. Code available on request.</p>
+```
+
+## References
+
+::: {#refs}
+:::
+
+---
+references:
+  - id: abramson1978
+    type: article-journal
+    author:
+      - {family: Abramson, given: Lyn Y.}
+      - {family: Seligman, given: Martin E. P.}
+      - {family: Teasdale, given: John D.}
+    title: "Learned Helplessness in Humans: Critique and Reformulation"
+    container-title: Journal of Abnormal Psychology
+    volume: 87
+    issue: 1
+    page: 49-74
+    DOI: 10.1037/0021-843X.87.1.49
+    issued: {date-parts: [[1978]]}
+  - id: anderson2009
+    type: article-journal
+    author:
+      - {family: Anderson, given: Cameron}
+      - {family: Kilduff, given: Gavin J.}
+    title: "Why Do Dominant Personalities Attain Influence in Face-to-Face Groups? The Competence-Signaling Effects of Trait Dominance"
+    container-title: Journal of Personality and Social Psychology
+    volume: 96
+    issue: 2
+    page: 491-503
+    issued: {date-parts: [[2009]]}
+  - id: bandura1977
+    type: article-journal
+    author:
+      - {family: Bandura, given: Albert}
+    title: "Self-Efficacy: Toward a Unifying Theory of Behavioral Change"
+    container-title: Psychological Review
+    volume: 84
+    issue: 2
+    page: 191-215
+    DOI: 10.1037/0033-295X.84.2.191
+    issued: {date-parts: [[1977]]}
+  - id: benson2019
+    type: article-journal
+    author:
+      - {family: Benson, given: Alan}
+      - {family: Li, given: Danielle}
+      - {family: Shue, given: Kelly}
+    title: Promotions and the Peter Principle
+    container-title: Quarterly Journal of Economics
+    volume: 134
+    issue: 4
+    page: 2085-2134
+    DOI: 10.1093/qje/qjz022
+    issued: {date-parts: [[2019]]}
+  - id: bosma1997
+    type: article-journal
+    author:
+      - {family: Bosma, given: Hans}
+      - {family: Marmot, given: Michael G.}
+      - {family: Hemingway, given: Harry}
+      - {family: Nicholson, given: Amanda C.}
+      - {family: Brunner, given: Eric}
+      - {family: Stansfeld, given: Stephen A.}
+    title: "Low Job Control and Risk of Coronary Heart Disease in Whitehall II (Prospective Cohort) Study"
+    container-title: BMJ
+    volume: 314
+    issue: 7080
+    page: 558
+    DOI: 10.1136/bmj.314.7080.558
+    issued: {date-parts: [[1997]]}
+  - id: chang2009
+    type: article-journal
+    author:
+      - {family: Chang, given: Chu-Hsiang}
+      - {family: Rosen, given: Christopher C.}
+      - {family: Levy, given: Paul E.}
+    title: "The Relationship Between Perceptions of Organizational Politics and Employee Attitudes, Strain, and Behavior: A Meta-Analytic Examination"
+    container-title: Academy of Management Journal
+    volume: 52
+    issue: 4
+    page: 779-801
+    issued: {date-parts: [[2009]]}
+  - id: denrell2001
+    type: article-journal
+    author:
+      - {family: Denrell, given: Jerker}
+      - {family: March, given: James G.}
+    title: "Adaptation as Information Restriction: The Hot Stove Effect"
+    container-title: Organization Science
+    volume: 12
+    issue: 5
+    page: 523-538
+    DOI: 10.1287/orsc.12.5.523.10092
+    issued: {date-parts: [[2001]]}
+  - id: detert2007
+    type: article-journal
+    author:
+      - {family: Detert, given: James R.}
+      - {family: Burris, given: Ethan R.}
+    title: "Leadership Behavior and Employee Voice: Is the Door Really Open?"
+    container-title: Academy of Management Journal
+    volume: 50
+    issue: 4
+    page: 869-884
+    issued: {date-parts: [[2007]]}
+  - id: farrell1983
+    type: article-journal
+    author:
+      - {family: Farrell, given: Dan}
+    title: "Exit, Voice, Loyalty, and Neglect as Responses to Job Dissatisfaction: A Multidimensional Scaling Study"
+    container-title: Academy of Management Journal
+    volume: 26
+    issue: 4
+    page: 596-607
+    issued: {date-parts: [[1983]]}
+  - id: hirschman1970
+    type: book
+    author:
+      - {family: Hirschman, given: Albert O.}
+    title: "Exit, Voice, and Loyalty: Responses to Decline in Firms, Organizations, and States"
+    publisher: Harvard University Press
+    issued: {date-parts: [[1970]]}
+  - id: holmstrom1991
+    type: article-journal
+    author:
+      - {family: Holmström, given: Bengt}
+      - {family: Milgrom, given: Paul}
+    title: "Multitask Principal-Agent Analyses: Incentive Contracts, Asset Ownership, and Job Design"
+    container-title: Journal of Law, Economics, & Organization
+    volume: 7
+    page: 24-52
+    issued: {date-parts: [[1991]]}
+  - id: kerr1975
+    type: article-journal
+    author:
+      - {family: Kerr, given: Steven}
+    title: On the Folly of Rewarding A, While Hoping for B
+    container-title: Academy of Management Journal
+    volume: 18
+    page: 769-783
+    issued: {date-parts: [[1975]]}
+  - id: lazear2004
+    type: article-journal
+    author:
+      - {family: Lazear, given: Edward P.}
+    title: "The Peter Principle: A Theory of Decline"
+    container-title: Journal of Political Economy
+    volume: 112
+    issue: S1
+    page: S141-S163
+    issued: {date-parts: [[2004]]}
+  - id: maier2016
+    type: article-journal
+    author:
+      - {family: Maier, given: Steven F.}
+      - {family: Seligman, given: Martin E. P.}
+    title: "Learned Helplessness at Fifty: Insights from Neuroscience"
+    container-title: Psychological Review
+    volume: 123
+    issue: 4
+    page: 349-367
+    DOI: 10.1037/rev0000033
+    issued: {date-parts: [[2016]]}
+  - id: martinko1982
+    type: article-journal
+    author:
+      - {family: Martinko, given: Mark J.}
+      - {family: Gardner, given: William L.}
+    title: "Learned Helplessness: An Alternative Explanation for Performance Deficits"
+    container-title: Academy of Management Review
+    volume: 7
+    issue: 2
+    page: 195-204
+    issued: {date-parts: [[1982]]}
+  - id: milliken2003
+    type: article-journal
+    author:
+      - {family: Milliken, given: Frances J.}
+      - {family: Morrison, given: Elizabeth W.}
+      - {family: Hewlin, given: Patricia F.}
+    title: "An Exploratory Study of Employee Silence: Issues That Employees Don't Communicate Upward and Why"
+    container-title: Journal of Management Studies
+    volume: 40
+    issue: 6
+    page: 1453-1476
+    issued: {date-parts: [[2003]]}
+  - id: pluchino2010
+    type: article-journal
+    author:
+      - {family: Pluchino, given: Alessandro}
+      - {family: Rapisarda, given: Andrea}
+      - {family: Garofalo, given: Cesare}
+    title: "The Peter Principle Revisited: A Computational Study"
+    container-title: "Physica A: Statistical Mechanics and Its Applications"
+    volume: 389
+    issue: 3
+    page: 467-472
+    DOI: 10.1016/j.physa.2009.09.045
+    issued: {date-parts: [[2010]]}
+  - id: rusbult1988
+    type: article-journal
+    author:
+      - {family: Rusbult, given: Caryl E.}
+      - {family: Farrell, given: Dan}
+      - {family: Rogers, given: Glen}
+      - {family: Mainous, given: Arch G.}
+    title: "Impact of Exchange Variables on Exit, Voice, Loyalty, and Neglect: An Integrative Model of Responses to Declining Job Satisfaction"
+    container-title: Academy of Management Journal
+    volume: 31
+    issue: 3
+    page: 599-627
+    issued: {date-parts: [[1988]]}
+  - id: seligman1967
+    type: article-journal
+    author:
+      - {family: Seligman, given: Martin E. P.}
+      - {family: Maier, given: Steven F.}
+    title: Failure to Escape Traumatic Shock
+    container-title: Journal of Experimental Psychology
+    volume: 74
+    issue: 1
+    page: 1-9
+    issued: {date-parts: [[1967]]}
+  - id: weick1984
+    type: article-journal
+    author:
+      - {family: Weick, given: Karl E.}
+    title: "Small Wins: Redefining the Scale of Social Problems"
+    container-title: American Psychologist
+    volume: 39
+    issue: 1
+    page: 40-49
+    issued: {date-parts: [[1984]]}
+  - id: wrzesniewski2001
+    type: article-journal
+    author:
+      - {family: Wrzesniewski, given: Amy}
+      - {family: Dutton, given: Jane E.}
+    title: "Crafting a Job: Revisioning Employees as Active Crafters of Their Work"
+    container-title: Academy of Management Review
+    volume: 26
+    issue: 2
+    page: 179-201
+    DOI: 10.5465/amr.2001.4378011
+    issued: {date-parts: [[2001]]}
+---

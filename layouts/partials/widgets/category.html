@@ -1,0 +1,37 @@
+{{- /* Site override of the theme widget: only categories used in the current
+       page's section, with counts for that section; all sections on pages
+       outside a tab such as Home and About (see partials/section-scope.html). */ -}}
+{{ $scope := partial "section-scope.html" . }}
+{{ $sections := cond (eq $scope "") site.Params.mainSections (slice $scope) }}
+{{ $items := slice }}
+{{ range $key, $value := .Site.Taxonomies.categories }}
+  {{ $n := len (where $value.Pages "Section" "in" $sections) }}
+  {{ if gt $n 0 }}
+    {{ $items = $items | append (dict "key" $key "count" $n "url" $value.Page.RelPermalink) }}
+  {{ end }}
+{{ end }}
+{{ with $items }}
+  <div
+    class="bg-white rounded-xl shadow-sm mb-4 overflow-hidden dark:bg-warmgray-900"
+  >
+    <div class="px-5 py-4 border-b border-gray-100 dark:border-warmgray-700">
+      <p
+        class="text-xs font-semibold uppercase tracking-widest text-gray-500 dark:text-gray-400"
+      >
+        Categories
+      </p>
+    </div>
+    <div class="divide-y divide-gray-100 dark:divide-warmgray-700">
+      {{ range . }}
+        <a
+          class="flex items-center justify-between px-5 py-3 hover:bg-gray-50 dark:hover:bg-warmgray-800 transition-colors duration-150 text-sm text-gray-700 dark:text-gray-300"
+          href="{{ .url }}"
+          ><span>{{ .key | humanize }}</span
+          ><span class="text-xs text-gray-400 dark:text-gray-500"
+            >{{ .count }}</span
+          ></a
+        >
+      {{ end }}
+    </div>
+  </div>
+{{ end }}

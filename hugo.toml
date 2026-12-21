@@ -16,6 +16,10 @@ publishDir = "docs"
   tagsLimit = 20
   recentLimit = 5
   darkmode = "dark"
+  # Home lists the posts of these sections together, newest first; each section
+  # also has its own tab (see [menu]). Without this, Hugo would show only the
+  # section with the most pages.
+  mainSections = ["posts", "psychology-at-work"]
 
   [params.post]
   thumbnail = true
@@ -38,6 +42,11 @@ publishDir = "docs"
   icon = "github"
 
 [menu]
+  # A menu entry with params.section is a tab for that content section: it is
+  # highlighted on that section's pages, and the sidebar there (categories,
+  # tags, recent posts) shows only that section. See layouts/partials/section-scope.html.
+  # A section tab's label is the title in that section's _index.md
+  # (content/posts/_index.md, content/psychology-at-work/_index.md).
   [[menu.main]]
   identifier = "home"
   name = "Home"
@@ -45,10 +54,24 @@ publishDir = "docs"
   weight = 1
 
   [[menu.main]]
+  identifier = "quant"
+  pageRef = "/posts"
+  weight = 2
+  [menu.main.params]
+    section = "posts"
+
+  [[menu.main]]
+  identifier = "psychology"
+  pageRef = "/psychology-at-work"
+  weight = 3
+  [menu.main.params]
+    section = "psychology-at-work"
+
+  [[menu.main]]
   identifier = "about"
   name = "About"
   url = "/about/"
-  weight = 2
+  weight = 4
 
 [taxonomies]
 category = "categories"

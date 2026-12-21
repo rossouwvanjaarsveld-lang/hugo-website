@@ -1,0 +1,29 @@
+{{- /* A section tab (the quant tab, Psychology at work, ...): the section's title
+       and intro from its _index.md in a card, then its posts as cards, paged
+       like Home. Used by layouts/<section>/list.html. */ -}}
+<div class="grid grid-cols-3 gap-4">
+  {{ if .Site.Params.widgets.display }}
+  <main class="col-span-3 lg:col-span-2 mb-3">
+  {{ else }}
+  <main class="col-span-3 mb-3">
+  {{ end }}
+    <header class="bg-white dark:bg-warmgray-900 dark:text-white rounded-xl shadow-sm p-6 my-4">
+      <h1 class="text-3xl font-semibold">{{ .Title }}</h1>
+      {{ with .Content }}
+      <div class="prose max-w-none dark:prose-invert" style="margin-top: 0.75rem;">{{ . }}</div>
+      {{ end }}
+    </header>
+    {{ $paginator := .Paginate .RegularPages (.Site.Params.paginator_pages | default 5) }}
+    {{ range $paginator.Pages }}
+    <a href="{{ .RelPermalink }}">
+      {{ .Render "summary" }}
+    </a>
+    {{ else }}
+    <p class="text-sm text-gray-500 dark:text-gray-400" style="margin-top: 1rem;">No posts here yet.</p>
+    {{ end }}
+    {{ partial "paginator.html" . }}
+  </main>
+  {{ if .Site.Params.widgets.display }}
+    {{ partial "widgets.html" . }}
+  {{ end }}
+</div>

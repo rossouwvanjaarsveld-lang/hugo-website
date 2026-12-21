@@ -1,0 +1,41 @@
+{{- /* A "Psychology at work" post. Same card as the theme's default single
+       page, plus:
+         - a standfirst from the front matter `subtitle`,
+         - a date line (month and year) linking back to the section,
+         - visible figure captions. Quarto's hugo-md output puts a figure's
+           caption only in the image's alt text; the two replaceRE calls wrap
+           such images in <figure> with the caption underneath. Output that
+           already has a <figure>/<figcaption> passes through untouched,
+         - a smaller reference list. */ -}}
+{{ define "header_css" }}{{ end }}
+
+{{ define "main" }}
+{{ $content := string .Content }}
+{{ $content = replaceRE `<p>\s*<img\s+src="([^"]+)"\s+id="(fig-[^"]+)"\s+alt="((?:Figure|Fig\.)[^":]*:)\s*([^"]*)"\s*/?>\s*</p>` `<figure id="$2"><img src="$1" alt="$3 $4" loading="lazy"><figcaption><strong>$3</strong> $4</figcaption></figure>` $content }}
+{{ $content = replaceRE `<p>\s*<img\s+src="([^"]+)"\s+id="(fig-[^"]+)"\s+alt="([^"]+)"\s*/?>\s*</p>` `<figure id="$2"><img src="$1" alt="$3" loading="lazy"><figcaption>$3</figcaption></figure>` $content }}
+{{- /* The reference list (everything after the "References" heading, which
+       ends each post) is set smaller, and long DOIs may wrap on phones. */ -}}
+{{ $content = replaceRE `(?s)(<h2 id="references">References</h2>)(.*)$` `$1<div style="font-size: 0.85em; line-height: 1.55; overflow-wrap: anywhere;">$2</div>` $content }}
+<div class="grid grid-cols-3 gap-4">
+  {{ if .Site.Params.widgets.display }}
+  <main class="col-span-3 lg:col-span-2">
+  {{ else }}
+  <main class="col-span-3">
+  {{ end }}
+    <article class="bg-white dark:bg-warmgray-900 dark:text-white rounded-xl shadow-sm p-6 my-4">
+      <h1 class="title text-4xl font-bold mb-2">{{ .Title }}</h1>
+      {{ with .Params.subtitle }}
+      <p class="text-gray-600 dark:text-gray-400" style="font-size: 1.2rem; line-height: 1.5; margin: 0.5rem 0 0.75rem 0;">{{ . }}</p>
+      {{ end }}
+      <p class="text-sm text-gray-500 dark:text-gray-400" style="margin: 0 0 0.25rem 0;">
+        {{ .Date.Format "January 2006" }}
+        {{ with .Parent }}&nbsp;·&nbsp; <a href="{{ .RelPermalink }}" class="hover:text-white" style="text-decoration-line: underline; text-underline-offset: 3px;">{{ .Title }}</a>{{ end }}
+      </p>
+      <div class="content prose md:prose-base lg:prose-lg max-w-none dark:prose-invert py-1">{{ $content | safeHTML }}</div>
+    </article>
+  </main>
+  {{ if .Site.Params.widgets.display }}
+    {{ partial "widgets.html" . }}
+  {{ end }}
+</div>
+{{ end }}

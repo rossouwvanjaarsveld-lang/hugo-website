@@ -1,0 +1,107 @@
+---
+# Starter for a "Psychology at work" post. Create a new one with
+#   hugo new content content/psychology-at-work/your-post-name
+# then render it with Quarto (see README). Notes:
+#   - no `lang:` key: Hugo 0.144+ refuses to build with it in front matter
+#   - no `format:` block: the site's hugo-md format comes from _quarto.yml
+title: "Your post title"
+subtitle: "One-sentence standfirst, shown under the title on the post"
+date: 2026-01-01
+draft: true
+summary: "One or two sentences for the card on the Psychology at work tab."
+description: "Same or similar to summary; used for search engines and link previews."
+categories: [Incentives, Behavioural economics]
+image: /psychology-at-work/your-post-name/thumbnail.png
+execute:
+  freeze: auto
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+library(ggplot2)
+
+# Colour-blind-safe categorical order (validated for adjacent pairs), on the
+# site's dark figure background, with light inks for text and rules.
+pal     <- c(blue = "#257de0", orange = "#f47230", aqua = "#00b894")
+bg      <- "#1b1b1d"
+ink     <- "#e6e6ea"
+ink2    <- "#a3a3a8"
+accent  <- "#a8d4f5"
+gridcol <- "#37373c"
+
+theme_brief <- function(base_size = 10) {  # 8.5 in the PDF briefs; 10 reads better on screen
+  theme_minimal(base_size = base_size) +
+    theme(
+      plot.background      = element_rect(fill = bg, colour = NA),
+      text                 = element_text(colour = ink),
+      panel.grid.minor     = element_blank(),
+      panel.grid.major     = element_line(colour = gridcol, linewidth = 0.3),
+      axis.text            = element_text(colour = ink2),
+      axis.title           = element_text(colour = ink2),
+      legend.position      = "top",
+      legend.justification = "left",
+      legend.text          = element_text(colour = ink, size = base_size - 0.3),
+      legend.margin        = margin(0, 0, 0, 0),
+      plot.margin          = margin(2, 8, 2, 2)
+    )
+}
+theme_set(theme_brief())
+
+# theme_void() for diagrams, on the same background.
+theme_diagram <- function(plot_margin = margin(0, 0, 0, 0)) {
+  theme_void() +
+    theme(plot.background = element_rect(fill = bg, colour = NA),
+          plot.margin = plot_margin)
+}
+
+pct <- function(x) sprintf("%.0f%%", 100 * x)
+```
+
+{{{< inbrief >}}}
+
+- **First point.** One or two sentences.
+- **Second point.** One or two sentences.
+
+{{{< /inbrief >}}}
+
+## First section
+
+Body text, with citations from the reference list at the bottom [@kerr1975]. Refer to figures by label, as in @fig-example.
+
+```{r}
+#| label: fig-example
+#| fig-cap: "The caption appears under the figure on the site. Replace this example."
+#| fig-width: 6.7
+#| fig-height: 2.4
+
+d <- data.frame(layer = factor(c("Visible", "Unseen", "Later"), levels = c("Visible", "Unseen", "Later")),
+                share = c(0.6, 0.3, 0.1))
+ggplot(d, aes(layer, share)) +
+  geom_col(fill = pal[["blue"]], width = 0.6) +
+  scale_y_continuous(labels = pct) +
+  labs(x = NULL, y = NULL)
+```
+
+## References
+
+::: {#refs}
+:::
+
+---
+references:
+  - id: kerr1975
+    type: article-journal
+    author:
+      - {family: Kerr, given: Steven}
+    title: On the folly of rewarding A, while hoping for B
+    container-title: Academy of Management Journal
+    volume: 18
+    issue: 4
+    page: 769-783
+    issued: {date-parts: [[1975]]}
+---

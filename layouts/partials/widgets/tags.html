@@ -1,0 +1,38 @@
+{{- /* Site override of the theme widget: only tags used in the current
+       page's section; all sections on pages outside a tab such as Home and
+       About (see partials/section-scope.html). */ -}}
+{{ $scope := partial "section-scope.html" . }}
+{{ $sections := cond (eq $scope "") site.Params.mainSections (slice $scope) }}
+{{ $items := slice }}
+{{ range $termName, $entries := .Site.Taxonomies.tags }}
+  {{ if where $entries.Pages "Section" "in" $sections }}
+    {{ $items = $items | append (dict "name" $termName "url" $entries.Page.RelPermalink) }}
+  {{ end }}
+{{ end }}
+{{ with $items }}
+  <div
+    class="bg-white rounded-xl shadow-sm mb-4 overflow-hidden dark:bg-warmgray-900"
+  >
+    <div class="px-5 py-4 border-b border-gray-100 dark:border-warmgray-700">
+      <p
+        class="text-xs font-semibold uppercase tracking-widest text-gray-500 dark:text-gray-400"
+      >
+        Tags
+      </p>
+    </div>
+    <div class="p-4">
+      {{- range first ($.Site.Param `tagslimit` | default 20) . }}
+          <a
+            href="{{ .url }}"
+            class="inline-block mr-1.5 mb-1.5"
+          >
+            <span
+              class="bg-gray-100 text-gray-700 rounded-full px-3 py-1 text-xs font-medium hover:bg-sky-50 hover:text-sky-700 transition-colors duration-150 dark:bg-warmgray-800 dark:text-gray-300 dark:hover:bg-warmgray-700"
+            >
+              {{ .name }}
+            </span></a
+          >
+      {{- end }}
+    </div>
+  </div>
+{{ end }}

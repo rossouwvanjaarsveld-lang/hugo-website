@@ -1,0 +1,30 @@
+{{- /*
+  Which part of the site a page belongs to, for the header tabs and the sidebar.
+
+  A section "has its own tab" when a main-menu entry names it in params.section
+  (see [menu] in hugo.toml). Pages in such a section belong to it, and so does a
+  category or tag page whose posts all come from that section. Anything else
+  (Home, About, category pages that mix sections) belongs to no tab: the result
+  is "", and the sidebar there covers every section in params.mainSections.
+
+  Usage: {{ $scope := partial "section-scope.html" . }}
+*/ -}}
+{{- $tabbed := slice -}}
+{{- range site.Menus.main -}}
+  {{- with .Params.section -}}
+    {{- $tabbed = $tabbed | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- $scope := "" -}}
+{{- if and .Section (in $tabbed .Section) -}}
+  {{- $scope = .Section -}}
+{{- else if eq .Kind "term" -}}
+  {{- $total := len .Pages -}}
+  {{- range $tabbed -}}
+    {{- $n := len (where $.Pages "Section" .) -}}
+    {{- if and (gt $n 0) (eq $n $total) -}}
+      {{- $scope = . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $scope -}}
