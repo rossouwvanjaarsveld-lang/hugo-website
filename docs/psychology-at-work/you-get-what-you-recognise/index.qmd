@@ -1,0 +1,569 @@
+---
+title: "You get what you reward"
+subtitle: "Why awards, praise and promotions favour visible work over valuable work, why analytics teams pay the price, and what managers can do about it"
+date: 2026-11-29
+draft: false
+summary: "Why awards, praise and promotions favour visible work over valuable work, why analytics teams pay the price, and what managers can do about it."
+description: "Why awards, praise and promotions favour visible work over valuable work, why analytics teams pay the price, and what managers can do about it."
+categories: [Incentives, Behavioural economics, Analytics teams]
+image: /psychology-at-work/you-get-what-you-recognise/thumbnail.png
+execute:
+  freeze: auto
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+# Packages: ggplot2 (>= 3.4, with scales) for figures.
+library(ggplot2)
+
+# Colours: the brief's colour-blind-safe categorical order (validated for
+# adjacent pairs), on the site's dark figure background. Text and rules use
+# light inks so the figures sit on the dark page like the other posts' figures.
+pal     <- c(blue = "#257de0", orange = "#f47230", aqua = "#00b894")
+bg      <- "#1b1b1d"
+ink     <- "#e6e6ea"
+ink2    <- "#a3a3a8"
+accent  <- "#a8d4f5"
+gridcol <- "#37373c"
+
+theme_brief <- function(base_size = 10) {  # 8.5 in the PDF briefs; 10 reads better on screen
+  theme_minimal(base_size = base_size) +
+    theme(
+      plot.background      = element_rect(fill = bg, colour = NA),
+      text                 = element_text(colour = ink),
+      panel.grid.minor     = element_blank(),
+      panel.grid.major     = element_line(colour = gridcol, linewidth = 0.3),
+      axis.text            = element_text(colour = ink2),
+      axis.title           = element_text(colour = ink2),
+      legend.position      = "top",
+      legend.justification = "left",
+      legend.text          = element_text(colour = ink, size = base_size - 0.3),
+      legend.margin        = margin(0, 0, 0, 0),
+      plot.margin          = margin(2, 8, 2, 2)
+    )
+}
+theme_set(theme_brief())
+
+# theme_void() for diagrams, on the same background.
+theme_diagram <- function(plot_margin = margin(0, 0, 0, 0)) {
+  theme_void() +
+    theme(plot.background = element_rect(fill = bg, colour = NA),
+          plot.margin = plot_margin)
+}
+
+pct <- function(x) sprintf("%.0f%%", 100 * x)
+```
+
+{{{< inbrief >}}}
+
+- **Recognition is a reward, and it teaches.** Awards, newsletter features, prizes and promotions tell everyone what counts. A purely symbolic card can raise output; a badly aimed award can lower it.
+- **Simple recognition fails in predictable ways.** It rewards the result that is easy to see and the work that peaks before the committee meets, and it is handed out before the consequences arrive.
+- **Analytics and quantitative work suffers most.** Leaders see speed and new projects, not model complexity, rigour, systems or data quality. Skipped rigour becomes risk that surfaces later, on the balance sheet or in the systems.
+- **Capable people respond rationally: they pivot or they leave,** and the best, whose skills other employers will pay for, tend to leave first.
+- **What managers can do:** audit what you recognise, make invisible work visible, let experts judge it, look back a year later, fix the technical ladder, and test the change against a control group.
+
+{{{< /inbrief >}}}
+
+## Recognition is a reward and it teaches employees how to behave
+
+Rewards at work are much more than pay: the award at the year-end function, the project praised in the company email or internal newsletter, the small prize and, above all, the promotion. People read all of them as signals of what the organisation values, so it gets the behaviour it reinforces, which is not necessarily the behaviour it pays for or hopes for [@kerr1975; @luthans1999].
+
+Three findings show how strongly recognition teaches. It works even when it is purely symbolic: students on a database project performed about 12% better when the best performer was promised a congratulatory card [@kosfeld2011]. It teaches everyone, not only the winner: after unannounced public recognition, most of the improvement came from the workers who were *not* recognised [@bradler2016]. Interestingly, it backfires when it rewards the wrong thing. When a laundry plant introduced an attendance award, workers gamed it, and those who had always been punctual or highly productive became 6–8% less productive [@gubler2016]. The question is not whether recognition works, but what it teaches.
+
+## How simple recognition goes wrong
+
+Most recognition is simple. It looks at one visible result, on one date, at one moment. Like a simple bonus scheme, each of these invites a predictable response.
+
+**One visible result: effort moves to what can be seen.** When some duties are rewarded and others are not, effort flows to the rewarded ones [@holmstrom1991]. Promotions are no exception. Call-centre staff randomly assigned to work from home performed 13% better, yet were promoted less for the same performance [@bloom2015]. Firms promote their best salespeople, who then become worse managers, because promotion rewards the output that is easy to see rather than the skills the next job needs [@benson2019].
+
+**One date: effort moves to the deadline.** Anything judged on a date rewards timing as well as effort. Software salespeople accepted lower prices to close deals in the quarter that lifted their commission, costing their employer 6–8% of revenue [@larkin2014]. Award cycles and promotion rounds have dates too: the launch just before the committee meets is fresh in everyone's mind; the hard work that took all year is not.
+
+**One moment: the consequences arrive after the applause.** Recognition is handed out when the work is delivered, but the value of rigour, and the cost of skipping it, show up later. Firefighting is visible and prevention never is: nobody ever gets credit for fixing problems that never happened [@repenning2001]. Banking learned this about pay the hard way. After the 2008 crisis, international principles required bonuses to be adjusted for risk and paid out over the time it takes the risks to emerge [@fsf2009]. Recognition has no such deferral: it pays for speed today and never charges for the risk that lands later. And when the effort behind good work goes unrecognised for long enough, people learn that it does not pay and stop making it, the learned helplessness described in [*When Effort Stops Paying*](https://overfitandchill.co.za/psychology-at-work/when-effort-stops-paying/) [@vanjaarsveld2026].
+
+## Why analytics and quant work is hit hardest
+
+In my view, nowhere is this worse than in the technical and analytics side of a large organisation, because so little of the work can be seen from above (@fig-layers). Leaders see the launch, the dashboard and the next project. They rarely see the complexity of the models, the mathematical and operational rigour needed to get them right, the legacy systems they run on, or the data work underneath. Economists call a product whose quality the buyer cannot judge even after using it a credence good [@darby1973]; to most organisations, analytics is one.
+
+```{r}
+#| label: fig-layers
+#| fig-cap: "Above and below the waterline. A recognition committee sees the top layer. When speed and new projects are what count, the middle layer gets skipped, and the cost lands in the bottom layer, usually after the applause and often after the team has moved on. Illustrative."
+#| fig-width: 6.7
+#| fig-height: 2.4
+
+neutral <- "#9a9993"
+bands <- data.frame(
+  ymin  = c(4.95, 2.30, 0.10),
+  ymax  = c(6.90, 4.95, 2.30),
+  fill  = c(pal[["orange"]], pal[["blue"]], neutral),
+  alpha = c(0.24, 0.26, 0.16),
+  label = c("What leaders see\nand recognise", "What the work\ntakes, unseen",
+            "Where skipped rigour\nlands, later")
+)
+bands$mid <- (bands$ymin + bands$ymax) / 2
+items <- data.frame(
+  x = c(2.65, 2.65, 5.95, 5.95,
+        2.65, 2.65, 2.65, 5.95, 5.95, 5.95,
+        2.65, 2.65, 5.95, 5.95),
+  y = c(6.30, 5.55, 6.30, 5.55,
+        4.40, 3.62, 2.84, 4.40, 3.62, 2.84,
+        1.70, 0.92, 1.70, 0.92),
+  label = c("Speed to launch", "A steady stream of new projects",
+            "Dashboards, demos and slides", "The firefight that saved the day",
+            "Getting a complex model's maths right", "Testing assumptions and edge cases",
+            "Validation, documentation and controls", "Data quality, fixed at source",
+            "Legacy systems and their workarounds", "Reconciling numbers across systems",
+            "Mispriced risk on the balance sheet", "Losses that surface in a bad year",
+            "Errors that cascade through systems", "Decisions on numbers nobody checked")
+)
+
+ggplot() +
+  geom_rect(data = bands, aes(xmin = 0, xmax = 10, ymin = ymin, ymax = ymax),
+            fill = bands$fill, alpha = bands$alpha) +
+  annotate("segment", x = 0, xend = 10, y = 4.95, yend = 4.95, colour = ink2,
+           linewidth = 0.4, linetype = "22") +
+  annotate("text", x = 9.5, y = 5.02, hjust = 1, vjust = 0, size = 2.3,
+           fontface = "italic", colour = ink2,
+           label = "what a recognition committee can see") +
+  annotate("segment", x = 9.72, xend = 9.72, y = 5.75, yend = 0.95, colour = ink2,
+           linewidth = 0.45, arrow = arrow(length = unit(4, "pt"), type = "closed")) +
+  annotate("text", x = 9.58, y = 3.62, hjust = 1, size = 2.3, fontface = "italic",
+           colour = ink2, lineheight = 0.95, label = "speed skips\nthis layer") +
+  annotate("text", x = 9.58, y = 1.30, hjust = 1, size = 2.3, fontface = "italic",
+           colour = ink2, lineheight = 0.95, label = "the cost\nlands here") +
+  geom_text(data = bands, aes(x = 0.15, y = mid, label = label), hjust = 0,
+            size = 2.75, fontface = "bold", colour = ink, lineheight = 0.95) +
+  geom_point(data = items, aes(x = x - 0.13, y = y), size = 0.9, colour = ink2) +
+  geom_text(data = items, aes(x = x, y = y, label = label), hjust = 0,
+            size = 2.6, colour = ink) +
+  scale_x_continuous(limits = c(0, 10), expand = expansion(0)) +
+  scale_y_continuous(limits = c(0.10, 6.90), expand = expansion(0)) +
+  theme_diagram()
+```
+
+So recognition rewards what can be judged: speed, volume and pretense of success. Moving fast and moving on to the next project looks like productivity, while the rigour it skips becomes risk that surfaces later, on the balance sheet or in the systems, usually after the applause and often after the team has moved on. Interviews with 53 AI practitioners found data work the least valued part of AI, and the failures that follow from poor data pervasive (92% prevalence), invisible and delayed [@sambasivan2021]; in machine-learning systems, hidden technical debt compounds silently [@sculley2015].
+
+Banking has a costly example. In January 2012 JPMorgan's Chief Investment Office hurriedly adopted a new value-at-risk model while it was breaching its risk limits, and the new model immediately halved the measured risk [@psi2013]. Its developer had never built such a model; it ran on spreadsheets fed by manual copy-and-paste; its review was less rigorous than it should have been; and one formula divided by a sum where it should have divided by an average, muting volatility [@jpmorgan2013]. The trades it was measuring lost at least \$6.2 billion [@psi2013]. Regulators define model risk precisely because flawed models lead to financial loss, misstated accounts and flawed decisions [@modelrisk2026].
+
+## Pivot or exit
+
+Capable people respond rationally. Some pivot. Effort follows recognition [@holmstrom1991], so they move to the visible work, or out of technical work altogether. Heavy workloads push the same way. Emergency doctors facing heavier workloads chose easier cases. Completing tasks feels like progress, and it lifted throughput at first; adjusted for the complexity of the work, though, throughput fell and learning slowed [@kc2020]. Others leave. When buyers cannot tell good cars from bad, prices reflect average quality and the owners of good cars withdraw from the market [@akerlof1970]. Recognition that cannot tell excellent foundational work from adequate pays everyone the average, and the best analysts, whose skills other employers will pay for, tend to be the first to go. A quiet fix later is unlikely to bring the others back: people learn only from the work they still do, so those who have stopped doing foundational work never find out that it is now valued [@denrell2001]. The change has to be announced, and seen to be real.
+
+## What managers can do
+
+Two organisations whose work prompted some of this thinking point to the same discipline. James Elfer's MoreThanNow changes one high-impact behaviour at a time and tests it against a control group [@elfer2026]. It helped run a trial across about 1,000 Sandoz teams in which a few emails nudging managers to use one-to-ones to understand each person's needs raised psychological safety, most where it had been lowest [@ferrere2023]. The Behavioral AI Institute, co-founded by Antoine Ferrère, who led behavioural and data science at Novartis, argues that AI is judged on technical performance, bias, privacy and security while its behavioural effects go under-evaluated [@sacher2026], and that AI which talks to people should be assessed for psychological competence too [@economides2026]. Recognition has the same blind spot: it is judged by the ceremony, not by the behaviour it teaches. AI raises the stakes, because it speeds up the top layer of @fig-layers far more than the layers below. @fig-loop applies the discipline to recognition.
+
+```{r}
+#| label: fig-loop
+#| fig-cap: "The recognition loop: each step answers one way in which recognition goes wrong. A heuristic."
+#| fig-width: 6.7
+#| fig-height: 1.85
+
+steps <- data.frame(
+  x     = 1:6,
+  title = c("1  Audit", "2  Make it seen", "3  Judge it well", "4  Look back",
+            "5  Fix the ladder", "6  Test it"),
+  body  = c("Which layer did\nawards, features,\npromotions reward?",
+            "One foundational\nbehaviour, logged\nand counted",
+            "Expert challenge;\ncriteria set\nin advance",
+            "A year on,\nrecognise what\nheld up",
+            "Real pay, title\nand say on a\ntechnical track",
+            "Pilot against a\ncontrol; track who\nstays and leaves"),
+  fixes = c("Fixes: rewarding\nthe visible layer",
+            "Fixes: work\nnobody can see",
+            "Fixes: judges who\ncan't verify",
+            "Fixes: risk that\nlands later",
+            "Fixes: the pivot\nand the exit",
+            "Fixes: changes\nnobody can prove")
+)
+w <- 0.46
+
+ggplot(steps) +
+  geom_rect(aes(xmin = x - w, xmax = x + w, ymin = 1, ymax = 2),
+            fill = "#161e26", colour = pal[["blue"]], linewidth = 0.5) +
+  geom_text(aes(x = x - w + 0.05, y = 1.89, label = title), hjust = 0, vjust = 1,
+            fontface = "bold", size = 2.6, colour = ink) +
+  geom_text(aes(x = x - w + 0.05, y = 1.64, label = body), hjust = 0, vjust = 1,
+            size = 2.45, colour = ink2, lineheight = 0.95) +
+  geom_text(aes(x = x - w + 0.05, y = 0.9, label = fixes), hjust = 0, vjust = 1,
+            size = 2.4, colour = accent, fontface = "italic", lineheight = 0.95) +
+  annotate("segment", x = (1:5) + w + 0.004, xend = (2:6) - w - 0.004,
+           y = 1.5, yend = 1.5, colour = ink2, linewidth = 0.4,
+           arrow = arrow(length = unit(3, "pt"), type = "closed")) +
+  annotate("path", x = c(6, 6, 1, 1), y = c(2, 2.24, 2.24, 2.02),
+           colour = ink2, linewidth = 0.4,
+           arrow = arrow(length = unit(3.5, "pt"), type = "closed")) +
+  annotate("label", x = 3.5, y = 2.24, label = "next behaviour", size = 2.4,
+           colour = ink2, fill = bg, label.padding = unit(1.5, "pt"),
+           label.size = 0, linewidth = 0) +  # no border: label.size before ggplot2 4.0, linewidth from 4.0
+  scale_x_continuous(limits = c(0.52, 6.48), expand = expansion(0)) +
+  scale_y_continuous(limits = c(0.5, 2.33), expand = expansion(0)) +
+  theme_diagram(margin(0, 2, 0, 2))
+```
+
+**1. Audit what you recognise.** Sort the past two years' awards, newsletter features and promotions by the layer of @fig-layers they rewarded. If they all sit in the top layer, you are rewarding "A" while hoping for "B" [@kerr1975].
+
+**2. Make one piece of invisible work visible.** Pick one foundational behaviour, such as validating a model's assumptions or fixing data at source, and log it: findings closed, fixes made, incidents avoided.
+
+**3. Let people who understand the work judge it.** US bank supervisors already expect "effective challenge" of models by objective experts with the standing to change the outcome [@modelrisk2026]. Recognition of technical work needs the same: technical peers on the panel, criteria set before nominations open [@gallus2016], and nominees compared side by side on the same evidence [@bohnet2016].
+
+**4. Look back a year later.** Recognise what held up: the model that is still right, the data that is still clean, the incident that never happened. It is the logic of deferring bankers' bonuses, applied to recognition [@fsf2009].
+
+**5. Fix the ladder.** If management is the only way up, you may swap a strong quant for a weaker manager [@benson2019]. Build a technical track with real pay, title and influence; nearly half of the engineers and scientists in Allen and Katz's surveys preferred interesting projects to promotion up either ladder [@allen1986; @allen1991].
+
+**6. Test it, then adjust.** Pilot the scheme in some teams, with others as a control. Track whether your strongest people stay, who leaves technical roles and how many incidents occur, and watch for spillovers into work the scheme does not cover [@gubler2016].
+
+**You get what you recognise. Make sure the people deciding can see the work you need, and are still looking when the risk shows up.**
+
+## References
+
+::: {#refs}
+:::
+
+---
+references:
+  - id: akerlof1970
+    type: article-journal
+    author:
+      - {family: Akerlof, given: George A.}
+    title: "The market for \"lemons\": Quality uncertainty and the market mechanism"
+    container-title: Quarterly Journal of Economics
+    volume: 84
+    issue: 3
+    page: 488-500
+    DOI: 10.2307/1879431
+    issued: {date-parts: [[1970]]}
+  - id: allen1986
+    type: article-journal
+    author:
+      - {family: Allen, given: Thomas J.}
+      - {family: Katz, given: Ralph}
+    title: "The dual ladder: Motivational solution or managerial delusion?"
+    container-title: R&D Management
+    volume: 16
+    issue: 2
+    page: 185-197
+    DOI: 10.1111/j.1467-9310.1986.tb01171.x
+    issued: {date-parts: [[1986]]}
+  - id: allen1991
+    type: article-journal
+    author:
+      - {family: Allen, given: Thomas J.}
+      - {family: Katz, given: Ralph}
+    title: "The treble ladder revisited: Why do engineers lose interest in the dual ladder as they grow older?"
+    container-title: International Journal of Vehicle Design
+    volume: 12
+    issue: 5-6
+    page: 478-488
+    issued: {date-parts: [[1991]]}
+  - id: benson2019
+    type: article-journal
+    author:
+      - {family: Benson, given: Alan}
+      - {family: Li, given: Danielle}
+      - {family: Shue, given: Kelly}
+    title: Promotions and the Peter Principle
+    container-title: Quarterly Journal of Economics
+    volume: 134
+    issue: 4
+    page: 2085-2134
+    DOI: 10.1093/qje/qjz022
+    issued: {date-parts: [[2019]]}
+  - id: bloom2015
+    type: article-journal
+    author:
+      - {family: Bloom, given: Nicholas}
+      - {family: Liang, given: James}
+      - {family: Roberts, given: John}
+      - {family: Ying, given: Zhichun Jenny}
+    title: "Does working from home work? Evidence from a Chinese experiment"
+    container-title: Quarterly Journal of Economics
+    volume: 130
+    issue: 1
+    page: 165-218
+    DOI: 10.1093/qje/qju032
+    issued: {date-parts: [[2015]]}
+  - id: bohnet2016
+    type: article-journal
+    author:
+      - {family: Bohnet, given: Iris}
+      - {family: van Geen, given: Alexandra}
+      - {family: Bazerman, given: Max}
+    title: "When performance trumps gender bias: Joint vs. separate evaluation"
+    container-title: Management Science
+    volume: 62
+    issue: 5
+    page: 1225-1234
+    DOI: 10.1287/mnsc.2015.2186
+    issued: {date-parts: [[2016]]}
+  - id: bradler2016
+    type: article-journal
+    author:
+      - {family: Bradler, given: Christiane}
+      - {family: Dur, given: Robert}
+      - {family: Neckermann, given: Susanne}
+      - {family: Non, given: Arjan}
+    title: "Employee recognition and performance: A field experiment"
+    container-title: Management Science
+    volume: 62
+    issue: 11
+    page: 3085-3099
+    DOI: 10.1287/mnsc.2015.2291
+    issued: {date-parts: [[2016]]}
+  - id: darby1973
+    type: article-journal
+    author:
+      - {family: Darby, given: Michael R.}
+      - {family: Karni, given: Edi}
+    title: Free competition and the optimal amount of fraud
+    container-title: Journal of Law and Economics
+    volume: 16
+    issue: 1
+    page: 67-88
+    DOI: 10.1086/466756
+    issued: {date-parts: [[1973]]}
+  - id: denrell2001
+    type: article-journal
+    author:
+      - {family: Denrell, given: Jerker}
+      - {family: March, given: James G.}
+    title: "Adaptation as information restriction: The hot stove effect"
+    container-title: Organization Science
+    volume: 12
+    issue: 5
+    page: 523-538
+    DOI: 10.1287/orsc.12.5.523.10092
+    issued: {date-parts: [[2001]]}
+  - id: economides2026
+    type: article
+    author:
+      - {family: Economides, given: Marcos}
+      - {family: Sacher, given: Paul M.}
+      - {family: Salzer, given: Samuel}
+      - {family: Abellar, given: Alexis Michelle}
+      - {family: Tsim, given: Fendi}
+      - {family: Ferrère, given: Antoine}
+    title: Psychological competence as a missing dimension in AI evaluation
+    genre: arXiv preprint 2607.08285
+    DOI: 10.48550/arXiv.2607.08285
+    issued: {date-parts: [[2026]]}
+  - id: elfer2026
+    type: article-magazine
+    author:
+      - {family: Elfer, given: James}
+      - {family: Chilazi, given: Siri}
+      - {family: Chang, given: Edward}
+    title: To change company culture, start with one high-impact behavior
+    container-title: Harvard Business Review
+    issued: {date-parts: [[2026, 1, 19]]}
+  - id: ferrere2023
+    type: article-magazine
+    author:
+      - {family: Ferrère, given: Antoine}
+      - {family: Rider, given: Chris}
+      - {family: Englmaier, given: Florian}
+      - {family: Guadalupe, given: Maria}
+      - {family: Belovai, given: Zsófia}
+    title: Proven tactics for improving teams' psychological safety
+    container-title: MIT Sloan Management Review
+    issued: {date-parts: [[2023]]}
+  - id: fsf2009
+    type: report
+    author:
+      - {literal: Financial Stability Forum}
+    title: FSF principles for sound compensation practices
+    publisher: Financial Stability Forum
+    publisher-place: Basel
+    issued: {date-parts: [[2009, 4, 2]]}
+  - id: gallus2016
+    type: article-journal
+    author:
+      - {family: Gallus, given: Jana}
+      - {family: Frey, given: Bruno S.}
+    title: "Awards: A strategic management perspective"
+    container-title: Strategic Management Journal
+    volume: 37
+    issue: 8
+    page: 1699-1714
+    DOI: 10.1002/smj.2415
+    issued: {date-parts: [[2016]]}
+  - id: gubler2016
+    type: article-journal
+    author:
+      - {family: Gubler, given: Timothy}
+      - {family: Larkin, given: Ian}
+      - {family: Pierce, given: Lamar}
+    title: "Motivational spillovers from awards: Crowding out in a multitasking environment"
+    container-title: Organization Science
+    volume: 27
+    issue: 2
+    page: 286-303
+    DOI: 10.1287/orsc.2016.1047
+    issued: {date-parts: [[2016]]}
+  - id: holmstrom1991
+    type: article-journal
+    author:
+      - {family: Holmström, given: Bengt}
+      - {family: Milgrom, given: Paul}
+    title: "Multitask principal-agent analyses: Incentive contracts, asset ownership, and job design"
+    container-title: Journal of Law, Economics, & Organization
+    volume: 7
+    page: 24-52
+    issued: {date-parts: [[1991]]}
+  - id: jpmorgan2013
+    type: report
+    author:
+      - {literal: "JPMorgan Chase & Co."}
+    title: Report of JPMorgan Chase & Co. Management Task Force regarding 2012 CIO losses
+    publisher: "JPMorgan Chase & Co."
+    publisher-place: New York
+    issued: {date-parts: [[2013, 1, 16]]}
+  - id: kc2020
+    type: article-journal
+    author:
+      - {family: KC, given: Diwas S.}
+      - {family: Staats, given: Bradley R.}
+      - {family: Kouchaki, given: Maryam}
+      - {family: Gino, given: Francesca}
+    title: "Task selection and workload: A focus on completing easy tasks hurts performance"
+    container-title: Management Science
+    volume: 66
+    issue: 10
+    page: 4397-4416
+    DOI: 10.1287/mnsc.2019.3419
+    issued: {date-parts: [[2020]]}
+  - id: kerr1975
+    type: article-journal
+    author:
+      - {family: Kerr, given: Steven}
+    title: On the folly of rewarding A, while hoping for B
+    container-title: Academy of Management Journal
+    volume: 18
+    issue: 4
+    page: 769-783
+    issued: {date-parts: [[1975]]}
+  - id: kosfeld2011
+    type: article-journal
+    author:
+      - {family: Kosfeld, given: Michael}
+      - {family: Neckermann, given: Susanne}
+    title: "Getting more work for nothing? Symbolic awards and worker performance"
+    container-title: "American Economic Journal: Microeconomics"
+    volume: 3
+    issue: 3
+    page: 86-99
+    DOI: 10.1257/mic.3.3.86
+    issued: {date-parts: [[2011]]}
+  - id: larkin2014
+    type: article-journal
+    author:
+      - {family: Larkin, given: Ian}
+    title: "The cost of high-powered incentives: Employee gaming in enterprise software sales"
+    container-title: Journal of Labor Economics
+    volume: 32
+    issue: 2
+    page: 199-227
+    DOI: 10.1086/673371
+    issued: {date-parts: [[2014]]}
+  - id: luthans1999
+    type: article-journal
+    author:
+      - {family: Luthans, given: Fred}
+      - {family: Stajkovic, given: Alexander D.}
+    title: "Reinforce for performance: The need to go beyond pay and even rewards"
+    container-title: Academy of Management Executive
+    volume: 13
+    issue: 2
+    page: 49-57
+    DOI: 10.5465/AME.1999.1899548
+    issued: {date-parts: [[1999]]}
+  - id: modelrisk2026
+    type: report
+    author:
+      - {literal: "Federal Reserve, FDIC and OCC"}
+    title: Supervisory guidance on model risk management
+    publisher: Board of Governors of the Federal Reserve System, Federal Deposit Insurance Corporation and Office of the Comptroller of the Currency
+    publisher-place: Washington, DC
+    issued: {date-parts: [[2026, 4, 17]]}
+  - id: psi2013
+    type: report
+    author:
+      - {literal: US Senate}
+    title: "JPMorgan Chase whale trades: A case history of derivatives risks and abuses"
+    genre: Staff report, Permanent Subcommittee on Investigations
+    publisher: United States Senate
+    publisher-place: Washington, DC
+    issued: {date-parts: [[2013, 3, 15]]}
+  - id: repenning2001
+    type: article-journal
+    author:
+      - {family: Repenning, given: Nelson P.}
+      - {family: Sterman, given: John D.}
+    title: "Nobody ever gets credit for fixing problems that never happened: Creating and sustaining process improvement"
+    container-title: California Management Review
+    volume: 43
+    issue: 4
+    page: 64-88
+    DOI: 10.2307/41166101
+    issued: {date-parts: [[2001]]}
+  - id: sacher2026
+    type: article-journal
+    author:
+      - {family: Sacher, given: Paul M.}
+      - {family: Michie, given: Susan}
+      - {family: Hauser, given: Oliver P.}
+      - {family: Ferrère, given: Antoine}
+      - {family: Salzer, given: Samuel}
+      - {family: Rodger, given: Amy}
+      - {family: Schaich Borg, given: Jana}
+      - {family: Pogrebna, given: Ganna}
+      - {family: Murphy, given: Susan A.}
+    title: "The missing discipline in AI: A call for behavioural science"
+    container-title: Wellcome Open Research
+    volume: 11
+    page: 152
+    DOI: 10.12688/wellcomeopenres.25922.2
+    issued: {date-parts: [[2026]]}
+  - id: sambasivan2021
+    type: paper-conference
+    author:
+      - {family: Sambasivan, given: Nithya}
+      - {family: Kapania, given: Shivani}
+      - {family: Highfill, given: Hannah}
+      - {family: Akrong, given: Diana}
+      - {family: Paritosh, given: Praveen}
+      - {family: Aroyo, given: Lora M.}
+    title: "\"Everyone wants to do the model work, not the data work\": Data cascades in high-stakes AI"
+    container-title: Proceedings of the 2021 CHI Conference on Human Factors in Computing Systems
+    publisher: ACM
+    issued: {date-parts: [[2021]]}
+  - id: sculley2015
+    type: paper-conference
+    author:
+      - {family: Sculley, given: D.}
+      - {family: Holt, given: Gary}
+      - {family: Golovin, given: Daniel}
+      - {family: Davydov, given: Eugene}
+      - {family: Phillips, given: Todd}
+      - {family: Ebner, given: Dietmar}
+      - {family: Chaudhary, given: Vinay}
+      - {family: Young, given: Michael}
+      - {family: Crespo, given: Jean-François}
+      - {family: Dennison, given: Dan}
+    title: Hidden technical debt in machine learning systems
+    container-title: Advances in Neural Information Processing Systems 28
+    page: 2503-2511
+    issued: {date-parts: [[2015]]}
+  - id: vanjaarsveld2026
+    type: report
+    author:
+      - {family: Van Jaarsveld, given: Rossouw}
+    title: "When effort stops paying: Learned helplessness at work"
+    genre: Brief
+    URL: https://overfitandchill.co.za/psychology-at-work/when-effort-stops-paying/
+    issued: {date-parts: [[2026]]}
+---
